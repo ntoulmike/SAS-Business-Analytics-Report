@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_task2_players_regression",
+  "source_file": "Task2.sas",
+  "source_blob_sha": "ab5cbcda98b9b38c23a696c53d3592cc40e1c5a3",
+  "source_commit": "0fa9de79e6c386b0a2ecc0983510b6d51d406676",
+  "notes": "Basketball player-season stats: missing-value check, PROC CANCORR, 70/30 split, GLMSELECT backward selection, PROC REG. The CSV import is replaced by a 90-row inline sample with the same column names; the libname path points at '.'. Analysis steps are unchanged."
+}

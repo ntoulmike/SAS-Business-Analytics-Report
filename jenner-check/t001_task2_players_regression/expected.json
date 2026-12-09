@@ -1,0 +1,22 @@
+{
+  "_captured_at": "2026-12-09T09:48:11.451671Z",
+  "_captured_run_id": "r_10c7bfef9f50407a9896e536078c76cc",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set WORK.TASK2KEEP has 90 observations and 19 variables.",
+    "NOTE: PROC CANCORR: 90 observations, 1 VAR variables, 18 WITH variables",
+    "NOTE: The data set WORK.TRAIN has 63 observations and 18 variables.",
+    "NOTE: The data set WORK.TEST has 27 observations and 18 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": [
+      "The array VAR has the same name as a function. Parenthesized references to VAR are array references, not function references, for the rest of the DATA step."
+    ]
+  }
+}
