@@ -1,0 +1,183 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* Sample data standing in for players_stats_by_season_full_details.csv (not in the repo) */
+5          data task2;
+6          	infile datalines;
+7          	input GPP MIN FGM FGA TPM TPA FTM FTA TOV PF ORB DRB REB AST STL BLK PTS height_cm weight_kg birth_year draft_round draft_pick;
+8          	length draft_team $ 3 nationality $ 3 high_school $ 4 League $ 3 Stage $ 7 Player $ 8 Team $ 3 season $ 7;
+9          	draft_team='AAA'; nationality='USA'; high_school='none'; birth_month=1; birth_date=1; League='NBA'; Stage='Regular'; Player='P'; Team='AAA'; height=0; season='2000'; weight=0;
+10         datalines;
+101        ;
+102        run;
+NOTE: DATA WORK.TASK2
+
+NOTE: Processing inline DATALINES (90 lines)
+
+NOTE: The data set WORK.TASK2 has 90 observations and 34 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+103
+104        /* Data Pre-Processing */
+105        data task2keep;
+106        	set task2;
+107        	drop draft_team nationality high_school birth_year birth_month
+108        	birth_date League Stage Player Team height season draft_round draft_pick weight;
+109        	rename height_cm=HEI weight_kg=WEI draft_round=DRR draft_pick=DRP;
+110        run;
+NOTE: DATA WORK.TASK2KEEP
+
+
+NOTE: There were 90 observations read from the data set WORK.TASK2.
+NOTE: The data set WORK.TASK2KEEP has 90 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+111        proc print data=task2keep;
+112        run;
+NOTE: PROC PRINT data=WORK.TASK2KEEP
+
+
+NOTE: There were 90 observations read from the data set WORK.TASK2KEEP.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+113        /* Data Pre-Processing */
+114
+115        /*EFFICIENCY */
+116        libname task2 '.';
+NOTE: Library TASK2 assigned path=..
+117        sasfile task2keep load;
+118        proc print data=task2keep;
+119        run;
+NOTE: SASFILE is accepted but data sets are not pinned in memory; reads use the normal engine path.
+NOTE: PROC PRINT data=WORK.TASK2KEEP
+
+
+NOTE: There were 90 observations read from the data set WORK.TASK2KEEP.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+120        sasfile task2keep close;
+121        /*EFFICIENCY */
+122
+123        /*FINDING HOW MANY MISSING VALUES THERE ARE*/
+124        proc means data=task2keep N NMISS ;
+125        VAR GPP MIN FGM FGA TPM TPA FTM FTA TOV PF ORB DRB REB AST STL BLK PTS HEI WEI;
+126        RUN;
+NOTE: SASFILE is accepted but data sets are not pinned in memory; reads use the normal engine path.
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+127        /*FINDING HOW MANY MISSING VALUES THERE ARE*/
+128
+129        /*DELETING OBSERVATIONS WITH MISSING VLAUES*/
+130        Data task2keepclean;
+131        	set task2keep;
+132        	array var _numeric_;
+133        	do over var;
+134        		if missing(var) then delete;
+135        	end;
+136        run;
+NOTE: DATA WORK.TASK2KEEPCLEAN
+
+WARNING: The array VAR has the same name as a function. Parenthesized references to VAR are array references, not function references, for the rest of the DATA step.
+
+NOTE: There were 90 observations read from the data set WORK.TASK2KEEP.
+NOTE: The data set WORK.TASK2KEEPCLEAN has 90 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+137        /*DELETING OBSERVATIONS WITH MISSING VLAUES*/
+138
+139        /* CHECKING FOR ANY MISSING VALUES AGAIN */
+140        proc means data=task2keepclean N NMISS ;
+141        VAR GPP MIN FGM FGA TPM TPA FTM FTA TOV PF ORB DRB REB AST STL BLK PTS HEI WEI;
+142        RUN;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+143        /* CHECKING FOR ANY MISSING VALUES AGAIN */
+144
+145        /*CANNONICAL CORRELATION */
+146        proc cancorr data=task2keepclean all;
+147        var GPP;
+148        with MIN FGM FGA TPM TPA FTM FTA TOV PF ORB DRB REB AST STL BLK PTS HEI WEI;
+149        RUN;
+NOTE: PROC CANCORR data=WORK.TASK2KEEPCLEAN
+
+NOTE: PROC CANCORR: 90 observations, 1 VAR variables, 18 WITH variables
+150        /*CANNONICAL CORRELATION */
+151
+152        /* DROP HEI WEI */
+153        Data task2keepclean2;
+154        	set task2keepclean;
+155        	drop WEI HEI;
+156        run;
+NOTE: DATA WORK.TASK2KEEPCLEAN2
+
+
+NOTE: There were 90 observations read from the data set WORK.TASK2KEEPCLEAN.
+NOTE: The data set WORK.TASK2KEEPCLEAN2 has 90 observations and 17 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+157        /* DROP HEI WEI */
+158
+159        /*SPLITING*/
+160        proc surveyselect data=task2keepclean2 rate=0.7
+161        out= select outall
+162        method=SRS;
+163        run;
+NOTE: PROC SURVEYSELECT data=WORK.TASK2KEEPCLEAN2
+
+164        data train test;
+165        	set select;
+166        	if selected=1 then output train;
+167        	else output test;
+168        run;
+NOTE: DATA WORK.TRAIN WORK.TEST
+
+NOTE: Multi-output DATA step splits stream into: train test
+
+NOTE: There were 90 observations read from the data set WORK.SELECT.
+NOTE: The data set WORK.TRAIN has 63 observations and 18 variables.
+NOTE: The data set WORK.TEST has 27 observations and 18 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+169        /*SPLITING*/
+170
+171        /*LINEAR REGRESSION MODEL */
+172        ods noproctitle;
+173        ods graphics;
+NOTE: ODS Graphics is ON (format=SVG).
+174        proc glmselect data=train outdesign(addinputvars)=Work.reg_design
+175        		plots=(criterionpanel);
+176        	model GPP=MIN FGM FGA TPM TPA FTM FTA TOV PF ORB DRB REB AST STL BLK PTS /
+177        		showpvalues selection=backward
+178
+179           (slstay=0.05 select=sl stop=sl) details=steps;
+180        run;
+NOTE: PROC GLMSELECT data=WORK.TRAIN
+
+NOTE: PROC GLMSELECT statement used.
+181
+182        proc reg data=Work.reg_design alpha=0.05 plots(only)=all PLOTS(MAXPOINTS=50000);
+183        	ods select DiagnosticsPanel ResidualPlot RStudentByPredicted DFFITSPlot
+184        		DFBETASPanel ObservedByPredicted;
+185        	model GPP=&_GLSMOD /;
+186        	output out=work.Reg_stats0001 p=p_ r=r_;
+187        	run;
+188        quit;
+NOTE: PROC REG data=WORK.REG_DESIGN
+
+NOTE: Model is not full rank for model MODEL1. Estimates for the following parameters are set to 0 and their degrees of freedom reported as 0:
+NOTE:   reb = orb + drb
+NOTE:   pts = 2 * fgm + tpm + ftm
+NOTE: The data set WORK.REG_STATS0001 has 63 observations and 21 variables.
+189        /*LINEAR REGRESSION MODEL */
+190
+191
+192
+193
